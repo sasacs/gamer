@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>КОНТУР — логическая игра</title>
+<style>
+  :root{
+    --bg:#060a12;
+    --panel:#0d1524;
+    --panel2:#111c30;
+    --line:#1b2a44;
+    --accent:#35f0e0;
+    --accent2:#ff5c8a;
+    --good:#48ff9e;
+    --warn:#ffb347;
+    --text:#dbe7ff;
+    --dim:#6b7f9e;
+    --cell-gap:6px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 15% -10%, rgba(53,240,224,.10), transparent 60%),
+      radial-gradient(1000px 700px at 110% 10%, rgba(255,92,138,.10), transparent 55%),
+      radial-gradient(900px 900px at 50% 120%, rgba(90,120,255,.10), transparent 60%),
+      var(--bg);
+    overflow-x:hidden;
+    user-select:none;
+  }
+  #app{
+    max-width:760px;
+    margin:0 auto;
+    padding:14px 14px 28px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    min-height:100%;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;min-width:0;}
+  .brand h1{
+    font-size:22px;
+    letter-spacing:6px;
+    margin:0;
+    font-weight:800;
+    background:linear-gradient(90deg,var(--accent),#7ad7ff 60%,var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 24px rgba(53,240,224,.25);
+    white-space:nowrap;
+  }
+  .brand .sub{font-size:11px;color:var(--dim);letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hbtns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+  .iconbtn{
+    width:38px;height:38px;border-radius:11px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--text);
+    font-size:15px;cursor:pointer;
+    display:grid;place-items:center;
+    transition:transform .12s,border-color .15s,box-shadow .15s;
+    padding:0;
+  }
+  .iconbtn:hover{border-color:rgba(53,240,224,.5);box-shadow:0 0 14px rgba(53,240,224,.18);}
+  .iconbtn:active{transform:scale(.92);}
+  .iconbtn.wide{width:auto;padding:0 10px;font-size:12px;font-weight:700;letter-spacing:.3px;}
+
+  /* ---------- Status bar ---------- */
+  .status{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 14px;
+    border-radius:14px;
+    background:linear-gradient(180deg,rgba(17,28,48,.85),rgba(13,21,36,.85));
+    border:1px solid var(--line);
+    font-size:13px;
+  }
+  .status .lvl{font-weight:700;letter-spacing:.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .status .lvl b{color:var(--accent);}
+  .status .stats{display:flex;gap:14px;color:var(--dim);font-variant-numeric:tabular-nums;flex-shrink:0;}
+  .status .stats b{color:var(--text);font-weight:700;}
+
+  /* ---------- Board ---------- */
+  .boardwrap{
+    position:relative;
+    width:min(92vw,600px);
+    padding:10px;
+    border-radius:20px;
+    background:linear-gradient(180deg,rgba(17,28,48,.7),rgba(8,13,22,.7));
+    border:1px solid var(--line);
+    box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 0 40px rgba(53,240,224,.04);
+  }
+  #board{
+    display:grid;
+    gap:var(--cell-gap);
+    width:100%;
+    touch-action:manipulation;
+  }
+  .cell{
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:12px;
+    background:rgba(53,240,224,.035);
+    border:1px solid rgba(53,240,224,.07);
+    transition:background .15s,border-color .15s;
+  }
+  .cell.playable:hover{background:rgba(53,240,224,.10);border-color:rgba(53,240,224,.35);}
+  .cell.fixed{background:rgba(255,255,255,.015);border-color:rgba(255,255,255,.05);}
+  .cell.flowin{animation:cellGlow .5s ease-out;}
+  @keyframes cellGlow{
+    0%{box-shadow:0 0 0 rgba(53,240,224,0);}
+    30%{box-shadow:0 0 18px rgba(53,240,224,.55);}
+    100%{box-shadow:0 0 0 rgba(53,240,224,0);}
+  }
+
+  .tile{
+    position:absolute;inset:0;
+    display:grid;place-items:center;
+    color:#2b3b52;
+    transition:color .18s, filter .18s;
+    pointer-events:none;
+  }
+  .tile svg{
+    width:100%;height:100%;
+    display:block;
+    overflow:visible;
+    transform-origin:50% 50%;
+    transition:transform .2s cubic-bezier(.2,.9,.3,1.3);
+    stroke:currentColor;
+    fill:none;
+    stroke-width:13;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .tile .core{fill:currentColor;stroke:none;}
+  .tile .ring{fill:none;stroke-width:10;}
+  .tile .stub{stroke-width:8;opacity:.55;}
+  .tile .wallbox{fill:currentColor;stroke:none;opacity:.55;}
+  .tile .rbody{fill:none;stroke-width:8;}
+  .tile .dbody{fill:currentColor;stroke:none;}
+  .tile .dot{fill:currentColor;stroke:none;}
+  .tile .ray{stroke-width:6;opacity:.8;}
+
+  .tile.t-source,.tile.t-vsource{color:var(--accent2);filter:drop-shadow(0 0 10px rgba(255,92,138,.75));animation:corePulse 1.8s ease-in-out infinite;}
+  .tile.t-receiver{color:#46586f;}
+  .tile.t-wall{color:#2a3b57;}
+  .tile.t-resistor{color:#c9a06a;}
+  .tile.t-diode{color:#7aa2ff;}
+  .tile.t-switch{color:#35f0e0;}
+  .tile.t-led{color:#46586f;}
+  .tile.t-ground{color:#5a6b85;}
+
+  .tile.powered{color:var(--accent);filter:drop-shadow(0 0 8px rgba(53,240,224,.85));}
+  .tile.t-source.powered,.tile.t-vsource.powered{color:var(--accent2);filter:drop-shadow(0 0 12px rgba(255,92,138,.9));}
+  .tile.t-receiver.powered{color:var(--good);filter:drop-shadow(0 0 12px rgba(72,255,158,.95));}
+  .tile.t-resistor.powered{color:var(--warn);filter:drop-shadow(0 0 10px rgba(255,179,71,.9));}
+  .tile.t-diode.powered{color:#9fc0ff;filter:drop-shadow(0 0 10px rgba(122,162,255,.9));}
+  .tile.t-switch.powered{color:var(--accent);filter:drop-shadow(0 0 10px rgba(53,240,224,.9));}
+  .tile.t-ground.powered{color:var(--accent);filter:drop-shadow(0 0 10px rgba(53,240,224,.8));}
+  .tile.t-led.powered{color:var(--good);filter:drop-shadow(0 0 14px rgba(72,255,158,1));}
+  .tile.t-led.burned{color:#ff4d5e;filter:drop-shadow(0 0 14px rgba(255,77,94,.95));animation:burn .35s 3;}
+  .tile.t-wall.powered{color:#2a3b57;filter:none;}
+
+  .tile.ghost{color:var(--accent);opacity:.28;filter:none;animation:none;}
+  .tile.pop{animation:pop .28s cubic-bezier(.2,1.4,.4,1);}
+
+  @keyframes corePulse{0%,100%{filter:drop-shadow(0 0 8px rgba(255,92,138,.6));}50%{filter:drop-shadow(0 0 16px rgba(255,92,138,1));}}
+  @keyframes pop{0%{transform:scale(.4);opacity:0;}60%{transform:scale(1.12);}100%{transform:scale(1);opacity:1;}}
+  @keyframes burn{0%,100%{filter:drop-shadow(0 0 6px rgba(255,77,94,.6));}50%{filter:drop-shadow(0 0 18px rgba(255,77,94,1));}}
+
+  .boardwrap.shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(4px);}}
+  .boardwrap.celebrate{animation:cel .9s ease-out;}
+  @keyframes cel{0%{box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 0 40px rgba(53,240,224,.04);}40%{box-shadow:0 0 60px rgba(53,240,224,.55), inset 0 0 60px rgba(53,240,224,.25);}100%{box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 0 40px rgba(53,240,224,.04);}}
+
+  /* ---------- Palette ---------- */
+  .palette{
+    width:min(92vw,600px);
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .tool{
+    position:relative;
+    width:62px;height:62px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:#3a4f6b;
+    cursor:pointer;
+    display:grid;place-items:center;
+    transition:transform .12s,border-color .15s,box-shadow .15s,color .15s;
+    padding:8px;
+  }
+  .tool svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;overflow:visible;}
+  .tool .core{fill:currentColor;stroke:none;}
+  .tool .rbody{fill:none;stroke-width:8;}
+  .tool .dbody{fill:currentColor;stroke:none;}
+  .tool .dot{fill:currentColor;stroke:none;}
+  .tool .ray{stroke-width:6;opacity:.8;}
+  .tool:hover{border-color:rgba(53,240,224,.4);}
+  .tool:active{transform:scale(.94);}
+  .tool.sel{
+    color:var(--accent);
+    border-color:var(--accent);
+    box-shadow:0 0 18px rgba(53,240,224,.35), inset 0 0 14px rgba(53,240,224,.12);
+  }
+  .tool.empty{opacity:.35;}
+  .tool .count{
+    position:absolute;top:-6px;right:-6px;
+    min-width:20px;height:20px;padding:0 5px;
+    border-radius:10px;
+    background:var(--accent);color:#04121a;
+    font-size:11px;font-weight:800;
+    display:grid;place-items:center;
+    font-variant-numeric:tabular-nums;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
+  }
+  .tool.erase .count{display:none;}
+  .tool.erase{color:#8a6bff;}
+
+  /* ---------- Action row ---------- */
+  .actions{
+    width:min(92vw,600px);
+    display:flex;gap:10px;
+  }
+  .btn{
+    flex:1;
+    padding:14px 12px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--text);
+    font-size:14px;font-weight:700;letter-spacing:.5px;
+    cursor:pointer;
+    transition:transform .12s,border-color .15s,box-shadow .15s,filter .15s;
+  }
+  .btn:hover{border-color:rgba(53,240,224,.45);}
+  .btn:active{transform:scale(.97);}
+  .btn.run{
+    flex:2;
+    color:#04121a;
+    border:none;
+    background:linear-gradient(100deg,var(--accent),#7ad7ff 55%,var(--accent2));
+    box-shadow:0 8px 26px rgba(53,240,224,.35);
+    font-size:16px;letter-spacing:1px;
+  }
+  .btn.run:hover{filter:brightness(1.08);box-shadow:0 10px 34px rgba(53,240,224,.5);}
+  .btn.ghost{flex:0 0 auto;padding:14px 16px;}
+
+  .hint{
+    font-size:12px;color:var(--dim);text-align:center;line-height:1.5;
+    max-width:600px;padding:0 6px;
+  }
+  .hint b{color:var(--accent);}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:rgba(255,92,138,.95);color:#1a0410;
+    font-weight:700;font-size:13px;
+    padding:10px 18px;border-radius:12px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    z-index:60;box-shadow:0 10px 30px rgba(255,92,138,.4);
+    max-width:86vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:70;
+    display:none;place-items:center;
+    background:rgba(3,6,12,.72);
+    backdrop-filter:blur(6px);
+    padding:20px;
+  }
+  .overlay.show{display:grid;animation:fade .2s;}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+  .panel{
+    width:min(92vw,460px);
+    background:linear-gradient(180deg,#111c30,#0b1322);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:24px 22px;
+    text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 0 40px rgba(53,240,224,.05);
+    animation:rise .3s cubic-bezier(.2,1.2,.4,1);
+    max-height:90vh;
+    overflow:auto;
+  }
+  @keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0;}to{transform:none;opacity:1;}}
+  .panel h2{margin:0 0 6px;font-size:22px;letter-spacing:1px;}
+  .panel .msg{color:var(--dim);font-size:13px;margin-bottom:14px;}
+  .stars{display:flex;justify-content:center;gap:10px;margin:6px 0 18px;}
+  .stars span{
+    font-size:40px;line-height:1;color:#243450;
+    transform:scale(.6);opacity:.4;
+    transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .3s,color .3s,text-shadow .3s;
+  }
+  .stars span.on{
+    color:#ffd54a;opacity:1;transform:scale(1);
+    text-shadow:0 0 18px rgba(255,213,74,.8);
+  }
+  .panel .pbtns{display:flex;gap:10px;margin-top:6px;}
+  .panel .pbtns .btn{flex:1;}
+
+  .help{text-align:left;font-size:13px;line-height:1.55;color:var(--text);margin:6px 0 16px;}
+  .help p{margin:0 0 9px;}
+  .help b{color:var(--accent);}
+  .help .keys{color:var(--dim);font-size:12px;}
+  .help .tag{display:inline-block;font-size:11px;font-weight:800;color:#04121a;background:var(--accent);border-radius:6px;padding:1px 6px;margin-right:4px;}
+
+  /* level select */
+  .tabs{display:flex;gap:8px;margin:2px 0 10px;}
+  .tab{
+    flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--dim);font-weight:800;font-size:13px;cursor:pointer;
+    transition:color .15s,background .15s,border-color .15s;
+  }
+  .tab.on{color:#04121a;border:none;background:linear-gradient(100deg,var(--accent),#7ad7ff);}
+  .lvgrid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+    margin-top:6px;max-height:48vh;overflow:auto;padding:2px;
+  }
+  .lvbtn{
+    aspect-ratio:1/1;border-radius:14px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--text);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-weight:800;font-size:18px;
+    transition:transform .12s,border-color .15s,box-shadow .15s;
+    position:relative;
+  }
+  .lvbtn:hover{border-color:rgba(53,240,224,.5);}
+  .lvbtn:active{transform:scale(.94);}
+  .lvbtn .st{font-size:11px;letter-spacing:1px;color:#ffd54a;height:13px;}
+  .lvbtn.locked{opacity:.4;cursor:not-allowed;color:var(--dim);}
+  .lvbtn.done{border-color:rgba(72,255,158,.4);}
+  .lvbtn.cur{box-shadow:0 0 0 2px var(--accent) inset;}
+
+  .btn:focus-visible,.iconbtn:focus-visible,.tool:focus-visible,.lvbtn:focus-visible,.tab:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px;
+  }
+
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:65;}
+
+  @media (max-width:420px){
+    .brand h1{font-size:18px;letter-spacing:4px;}
+    .brand .sub{display:none;}
+    .tool{width:54px;height:54px;padding:7px;}
+    .status{font-size:12px;}
+    .status .stats{gap:10px;}
+    .iconbtn{width:34px;height:34px;}
+    .iconbtn.wide{padding:0 8px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header>
+    <div class="brand">
+      <h1>КОНТУР</h1>
+      <span class="sub">собери энергию</span>
+    </div>
+    <div class="hbtns">
+      <button class="iconbtn" id="btnHelp" title="Как играть" aria-label="Как играть">?</button>
+      <button class="iconbtn wide" id="btnTrack" title="Сменить раздел">Схемы</button>
+      <button class="iconbtn" id="btnLevels" title="Уровни" aria-label="Уровни">▦</button>
+      <button class="iconbtn" id="btnSound" title="Звук" aria-label="Звук">♪</button>
+    </div>
+  </header>
+
+  <div class="status">
+    <div class="lvl"><span id="lvlPrefix">Уровень</span> <b id="lvlNum">1</b> · <span id="lvlName">—</span></div>
+    <div class="stats">
+      <div>Ходы <b id="moves">0</b></div>
+      <div>Детали <b id="used">0</b>/<b id="par">0</b></div>
+    </div>
+  </div>
+
+  <div class="boardwrap" id="boardwrap">
+    <div id="board"></div>
+  </div>
+
+  <div class="palette" id="palette"></div>
+
+  <div class="actions">
+    <button class="btn ghost" id="btnUndo" title="Отменить (U)" aria-label="Отменить">↶</button>
+    <button class="btn run" id="btnRun">ЗАПУСТИТЬ ⚡</button>
+    <button class="btn ghost" id="btnReset" title="Сбросить (0)" aria-label="Сбросить">⟲</button>
+  </div>
+
+  <div class="hint" id="hint"></div>
+</div>
+
+<div id="toast"></div>
+
+<!-- WIN overlay -->
+<div class="overlay" id="winOverlay">
+  <div class="panel">
+    <h2 id="winTitle">Контур замкнут!</h2>
+    <div class="msg" id="winMsg">Все узлы запитаны</div>
+    <div class="stars" id="winStars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="pbtns">
+      <button class="btn ghost" id="winRetry">Заново</button>
+      <button class="btn run" id="winNext">Далее →</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVELS overlay -->
+<div class="overlay" id="lvOverlay">
+  <div class="panel">
+    <h2>Уровни</h2>
+    <div class="tabs">
+      <button class="tab" data-track="logic">Контуры</button>
+      <button class="tab" data-track="digital">Схемы</button>
+    </div>
+    <div class="msg" id="lvMsg">Выбери контур</div>
+    <div class="lvgrid" id="lvGrid"></div>
+    <div class="pbtns" style="margin-top:16px">
+      <button class="btn" id="lvReset" style="flex:0 0 auto;padding:14px 16px">Сброс прогресса</button>
+      <button class="btn" id="lvClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- HELP overlay -->
+<div class="overlay" id="helpOverlay">
+  <div class="panel">
+    <h2>Как играть</h2>
+    <div class="help">
+      <p><span class="tag">КОНТУРЫ</span> Доведи энергию от источника до всех приёмников по соединённым сторонам.</p>
+      <p><span class="tag">СХЕМЫ</span> Цифровая схемотехника: питание → нагрузка → земля.</p>
+      <p><b>Резистор</b> — защищает светодиод. <b>Диод</b> — проводит только в одну сторону (по стрелке). <b>Ключ</b> — клик замыкает/размыкает. <b>Земля</b> — замыкает цепь.</p>
+      <p><b>LED</b> без резистора в цепи <b>сгорает</b> — цель не выполнена.</p>
+      <p>Детали ставятся на свободные клетки. Клик по своей детали — поворот, <b>Shift+клик</b> — назад. Правый клик / ластик — убрать. <b>Ключ</b>: клик — переключить, Shift+клик — повернуть.</p>
+      <p><b>Звёзды:</b> 3 — в норму деталей, 2 — перерасход до +2, 1 — иначе.</p>
+      <p class="keys">R — запуск · U — отмена · 0 — сброс · 1–4 — детали · Esc — закрыть окна</p>
+    </div>
+    <div class="pbtns"><button class="btn run" id="helpClose">Понятно</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     CONSTANTS
+     ============================================================ */
+  var N=1, E=2, S=4, W=8;
+  var BASE = {
+    straight: N|S,
+    elbow:    N|E,
+    tee:      N|E|S,
+    cross:    N|E|S|W,
+    source:   15,
+    receiver: 15,
+    wall:     0,
+    // digital
+    vsource:  15,
+    led:      15,
+    ground:   15,
+    resistor: N|S,
+    diode:    N|S,
+    switch:   N|S
+  };
+  var DIRS = [
+    {bit:N, dr:-1, dc:0,  opp:S},
+    {bit:E, dr:0,  dc:1,  opp:W},
+    {bit:S, dr:1,  dc:0,  opp:N},
+    {bit:W, dr:0,  dc:-1, opp:E}
+  ];
+  var CLASSIC_TOOLS = ['straight','elbow','tee','cross'];
+  var DIGITAL_TOOLS = ['straight','elbow','tee','cross','resistor','diode','switch'];
+  var TOOL_ORDER = ['straight','elbow','tee','cross','resistor','diode','switch'];
+
+  function rotCW(m){ return ((m<<1)&15) | ((m>>3)&1); }
+  function rotMask(m,r){ r=((r%4)+4)%4; while(r-- > 0) m=rotCW(m); return m; }
+
+  /* ============================================================
+     LEVEL DATA — TRACK 1: КОНТУРЫ (classic)
+     ============================================================ */
+  var LEVELS = [
+    {
+      id:1, name:'Первый контакт', rows:5, cols:5, par:3,
+      hint:'Выбирай деталь и ставь её на свободную клетку. Клик по детали — поворот.',
+      fixed:[[2,0,'source',0],[2,4,'receiver',0]],
+      solution:[[2,1,'straight',1],[2,2,'straight',1],[2,3,'straight',1]],
+      inventory:{straight:4, elbow:1, tee:0, cross:0}
+    },
+    {
+      id:2, name:'Поворот', rows:5, cols:5, par:7,
+      hint:'Уголки поворачивают поток. Соедини источник с приёмником по «Г»-образному пути.',
+      fixed:[[0,0,'source',0],[4,4,'receiver',0]],
+      solution:[[0,1,'straight',1],[0,2,'straight',1],[0,3,'elbow',2],[1,3,'straight',0],[2,3,'straight',0],[3,3,'straight',0],[4,3,'elbow',0]],
+      inventory:{straight:6, elbow:2, tee:0, cross:0}
+    },
+    {
+      id:3, name:'Разветвление', rows:5, cols:5, par:4,
+      hint:'Тройник делит поток на две ветви. Запитай оба приёмника.',
+      fixed:[[2,0,'source',0],[2,4,'receiver',0],[0,2,'receiver',0]],
+      solution:[[2,1,'straight',1],[2,2,'tee',3],[2,3,'straight',1],[1,2,'straight',0]],
+      inventory:{straight:4, elbow:1, tee:1, cross:0}
+    },
+    {
+      id:4, name:'Перекрёсток', rows:5, cols:5, par:5,
+      hint:'Крест разводит энергию во все стороны сразу. Три приёмника — один крест.',
+      fixed:[[2,0,'source',0],[0,2,'receiver',0],[4,2,'receiver',0],[2,4,'receiver',0]],
+      solution:[[2,1,'straight',1],[2,2,'cross',0],[1,2,'straight',0],[3,2,'straight',0],[2,3,'straight',1]],
+      inventory:{straight:5, elbow:1, tee:0, cross:1}
+    },
+    {
+      id:5, name:'Обход', rows:6, cols:6, par:9,
+      hint:'Стены не пропускают энергию. Веди поток в обход, экономя детали.',
+      fixed:[[0,0,'source',0],[5,5,'receiver',0],
+             [1,1,'wall',0],[1,2,'wall',0],[2,1,'wall',0],[2,2,'wall',0],
+             [4,2,'wall',0],[4,3,'wall',0],[4,4,'wall',0]],
+      solution:[[0,1,'straight',1],[0,2,'straight',1],[0,3,'elbow',2],[1,3,'straight',0],[2,3,'straight',0],[3,3,'elbow',0],[3,4,'straight',1],[3,5,'elbow',2],[4,5,'straight',0]],
+      inventory:{straight:7, elbow:4, tee:0, cross:0}
+    },
+    {
+      id:6, name:'Две ветви', rows:6, cols:6, par:8,
+      hint:'Два тройника — три приёмника. Следи за каждым ответвлением.',
+      fixed:[[3,0,'source',0],[3,5,'receiver',0],[1,4,'receiver',0],[5,4,'receiver',0]],
+      solution:[[3,1,'straight',1],[3,2,'tee',3],[3,3,'straight',1],[3,4,'tee',1],[2,2,'straight',0],[1,2,'elbow',1],[1,3,'straight',1],[4,4,'straight',0]],
+      inventory:{straight:6, elbow:2, tee:2, cross:0}
+    },
+    {
+      id:7, name:'Север-юг', rows:7, cols:7, par:9,
+      hint:'Крест в центре, три луча. Стены сужают коридоры.',
+      fixed:[[3,0,'source',0],[0,3,'receiver',0],[6,3,'receiver',0],[3,6,'receiver',0],
+             [2,1,'wall',0],[2,2,'wall',0],[2,4,'wall',0],[2,5,'wall',0],
+             [4,1,'wall',0],[4,2,'wall',0],[4,4,'wall',0],[4,5,'wall',0]],
+      solution:[[3,1,'straight',1],[3,2,'straight',1],[3,3,'cross',0],[2,3,'straight',0],[1,3,'straight',0],[4,3,'straight',0],[5,3,'straight',0],[3,4,'straight',1],[3,5,'straight',1]],
+      inventory:{straight:9, elbow:1, tee:1, cross:1}
+    },
+    {
+      id:8, name:'Зигзаг', rows:7, cols:7, par:13,
+      hint:'Длинный зигзаг с крестом и тремя приёмниками. Планируй маршрут заранее.',
+      fixed:[[0,0,'source',0],[0,4,'receiver',0],[6,4,'receiver',0],[2,0,'receiver',0]],
+      solution:[[0,1,'straight',1],[0,2,'elbow',2],[1,2,'straight',0],[2,2,'cross',0],[2,3,'straight',1],[2,4,'elbow',3],[1,4,'straight',0],[3,2,'straight',0],[4,2,'elbow',0],[4,3,'straight',1],[4,4,'elbow',2],[5,4,'straight',0],[2,1,'straight',1]],
+      inventory:{straight:9, elbow:4, tee:0, cross:1}
+    },
+    {
+      id:9, name:'Четыре луча', rows:7, cols:7, par:10,
+      hint:'Четыре приёмника: крест, тройник и точная разводка.',
+      fixed:[[3,0,'source',0],[0,2,'receiver',0],[6,2,'receiver',0],[1,4,'receiver',0],[3,6,'receiver',0],
+             [2,3,'wall',0],[4,3,'wall',0],[1,1,'wall',0],[5,1,'wall',0]],
+      solution:[[3,1,'straight',1],[3,2,'cross',0],[2,2,'straight',0],[1,2,'straight',0],[4,2,'straight',0],[5,2,'straight',0],[3,3,'straight',1],[3,4,'tee',3],[3,5,'straight',1],[2,4,'straight',0]],
+      inventory:{straight:9, elbow:1, tee:2, cross:1}
+    },
+    {
+      id:10, name:'Периметр', rows:7, cols:7, par:15,
+      hint:'Крест по центру и три приёмника по краям. Экономь каждую деталь.',
+      fixed:[[0,3,'source',0],[6,0,'receiver',0],[3,6,'receiver',0],[6,6,'receiver',0],
+             [1,1,'wall',0],[1,2,'wall',0],[1,4,'wall',0],[1,5,'wall',0],
+             [2,1,'wall',0],[2,5,'wall',0],[4,1,'wall',0],[4,5,'wall',0],[5,1,'wall',0],[5,5,'wall',0]],
+      solution:[[1,3,'straight',0],[2,3,'straight',0],[3,3,'cross',0],[3,2,'straight',1],[3,1,'straight',1],[3,0,'elbow',1],[4,0,'straight',0],[5,0,'straight',0],[3,4,'straight',1],[3,5,'straight',1],[4,3,'straight',0],[5,3,'straight',0],[6,3,'elbow',0],[6,4,'straight',1],[6,5,'straight',1]],
+      inventory:{straight:13, elbow:3, tee:0, cross:1}
+    },
+    {
+      id:11, name:'Развязка', rows:8, cols:8, par:17,
+      hint:'Большая развязка: крест, тройник и четыре приёмника по углам.',
+      fixed:[[4,0,'source',0],[0,4,'receiver',0],[7,4,'receiver',0],[1,4,'receiver',0],[4,7,'receiver',0]],
+      solution:[[4,1,'straight',1],[4,2,'cross',0],[3,2,'straight',0],[2,2,'straight',0],[1,2,'straight',0],[0,2,'elbow',1],[0,3,'straight',1],[5,2,'straight',0],[6,2,'straight',0],[7,2,'elbow',0],[7,3,'straight',1],[4,3,'straight',1],[4,4,'tee',3],[3,4,'straight',0],[2,4,'straight',0],[4,5,'straight',1],[4,6,'straight',1]],
+      inventory:{straight:13, elbow:3, tee:2, cross:1}
+    },
+    {
+      id:12, name:'Большой контур', rows:8, cols:8, par:21,
+      hint:'Финал: два креста, четыре приёмника и самый длинный маршрут. Удачи!',
+      fixed:[[0,0,'source',0],[0,7,'receiver',0],[4,4,'receiver',0],[7,0,'receiver',0],[7,7,'receiver',0]],
+      solution:[[0,1,'straight',1],[0,2,'straight',1],[0,3,'cross',0],[0,4,'straight',1],[0,5,'straight',1],[0,6,'straight',1],
+               [1,3,'straight',0],[2,3,'straight',0],[3,3,'straight',0],[4,3,'cross',0],
+               [4,2,'straight',1],[4,1,'straight',1],[4,0,'elbow',1],[5,0,'straight',0],[6,0,'straight',0],
+               [5,3,'straight',0],[6,3,'straight',0],[7,3,'elbow',0],[7,4,'straight',1],[7,5,'straight',1],[7,6,'straight',1]],
+      inventory:{straight:19, elbow:3, tee:0, cross:2}
+    }
+  ];
+
+  /* ============================================================
+     LEVEL DATA — TRACK 2: СХЕМЫ (digital electronics)
+     fixed item: [r,c,type,rot,open?]   solution item: [r,c,type,rot,open?]
+     A solution item whose key is a fixed switch only sets its open state.
+     ============================================================ */
+  var DIGITAL_LEVELS = [
+    {
+      id:101, name:'Замкни цепь', rows:5, cols:5, par:4,
+      hint:'Резистор защищает светодиод. Доведи питание до LED и замкни цепь на землю.',
+      fixed:[[2,0,'vsource',0],[2,4,'led',0],[0,1,'ground',0]],
+      solution:[[2,1,'tee',3],[2,2,'resistor',1],[2,3,'straight',1],[1,1,'straight',0]],
+      inventory:{straight:3, elbow:0, tee:1, cross:0, resistor:1, diode:0, switch:0}
+    },
+    {
+      id:102, name:'Диод', rows:5, cols:5, par:6,
+      hint:'Диод проводит только по стрелке. Разверни его правильно, иначе ток не пройдёт.',
+      fixed:[[0,0,'vsource',0],[0,4,'led',0],[4,1,'ground',0]],
+      solution:[[0,1,'tee',1],[0,2,'diode',3],[0,3,'resistor',1],[1,1,'straight',0],[2,1,'straight',0],[3,1,'straight',0]],
+      inventory:{straight:4, elbow:0, tee:1, cross:0, resistor:1, diode:1, switch:0}
+    },
+    {
+      id:103, name:'Защита', rows:5, cols:5, par:4,
+      hint:'Два светодиода — каждому нужен свой резистор. Крест разводит питание.',
+      fixed:[[2,0,'vsource',0],[0,1,'led',0],[4,1,'led',0],[2,3,'ground',0]],
+      solution:[[2,1,'cross',0],[1,1,'resistor',0],[3,1,'resistor',0],[2,2,'straight',1]],
+      inventory:{straight:2, elbow:0, tee:0, cross:1, resistor:2, diode:0, switch:0}
+    },
+    {
+      id:104, name:'Ключ', rows:5, cols:5, par:5,
+      hint:'Ключ разомкнут. Кликни по нему, чтобы замкнуть цепь, и добавь резистор.',
+      fixed:[[0,0,'vsource',0],[0,4,'led',0],[4,1,'ground',0],[0,2,'switch',1,true]],
+      solution:[[0,1,'tee',1],[0,3,'resistor',1],[1,1,'straight',0],[2,1,'straight',0],[3,1,'straight',0],[0,2,'switch',1,false]],
+      inventory:{straight:4, elbow:0, tee:1, cross:0, resistor:1, diode:0, switch:0}
+    },
+    {
+      id:105, name:'Два диода', rows:6, cols:6, par:8,
+      hint:'Два диода в серии. Оба должны смотреть в сторону течения.',
+      fixed:[[0,0,'vsource',0],[0,5,'led',0],[5,1,'ground',0]],
+      solution:[[0,1,'tee',1],[0,2,'diode',3],[0,3,'diode',3],[0,4,'resistor',1],[1,1,'straight',0],[2,1,'straight',0],[3,1,'straight',0],[4,1,'straight',0]],
+      inventory:{straight:5, elbow:0, tee:1, cross:0, resistor:1, diode:2, switch:0}
+    },
+    {
+      id:106, name:'Питание и земля', rows:6, cols:6, par:6,
+      hint:'Два LED и земля. Один диод, три резистора и замкнутый ключ.',
+      fixed:[[3,0,'vsource',0],[0,1,'led',0],[3,5,'led',0],[5,1,'ground',0],[3,2,'switch',1,true]],
+      solution:[[3,1,'cross',0],[2,1,'resistor',0],[1,1,'diode',2],[4,1,'resistor',0],[3,3,'resistor',1],[3,4,'straight',1],[3,2,'switch',1,false]],
+      inventory:{straight:2, elbow:0, tee:0, cross:1, resistor:3, diode:1, switch:0}
+    },
+    {
+      id:107, name:'Лестница', rows:7, cols:7, par:10,
+      hint:'Две нагрузки, две земли, диоды и резисторы. Планируй разводку.',
+      fixed:[[3,0,'vsource',0],[0,1,'led',0],[1,3,'led',0],[6,1,'ground',0],[3,6,'ground',0]],
+      solution:[[3,1,'cross',0],[2,1,'resistor',0],[1,1,'diode',2],[4,1,'resistor',0],[5,1,'diode',0],[3,2,'straight',1],[3,3,'tee',3],[2,3,'resistor',0],[3,4,'straight',1],[3,5,'straight',1]],
+      inventory:{straight:4, elbow:0, tee:1, cross:1, resistor:3, diode:2, switch:0}
+    },
+    {
+      id:108, name:'Цифровой узел', rows:8, cols:8, par:13,
+      hint:'Финал схемотехники: три LED, две земли, диоды и ключ. Собери всё воедино.',
+      fixed:[[4,0,'vsource',0],[0,1,'led',0],[2,3,'led',0],[4,7,'led',0],[7,1,'ground',0],[7,5,'ground',0],[1,1,'switch',0,true]],
+      solution:[[4,1,'cross',0],[3,1,'resistor',0],[2,1,'diode',2],[5,1,'resistor',0],[6,1,'diode',0],[4,2,'straight',1],[4,3,'tee',3],[3,3,'resistor',0],[4,4,'resistor',1],[4,5,'tee',1],[4,6,'diode',3],[5,5,'straight',0],[6,5,'straight',0],[1,1,'switch',0,false]],
+      inventory:{straight:4, elbow:0, tee:2, cross:1, resistor:4, diode:3, switch:0}
+    }
+  ];
+
+  var TRACKS = {
+    logic:   {key:'logic',   name:'Контуры', prefix:'Уровень', levels:LEVELS},
+    digital: {key:'digital', name:'Схемы',   prefix:'Схема',   levels:DIGITAL_LEVELS}
+  };
+
+  /* ============================================================
+     PURE LOGIC
+     ============================================================ */
+  function maskFor(type, rot){
+    var b = BASE[type] || 0;
+    if(type==='source'||type==='receiver'||type==='wall'||type==='vsource'||type==='led'||type==='ground') return b;
+    return rotMask(b, rot||0);
+  }
+  function isSink(type){ return type==='receiver'||type==='led'||type==='ground'; }
+  function isOrigin(type){ return type==='source'||type==='vsource'; }
+
+  function computeFlow(level, placements, switchOverride){
+    switchOverride = switchOverride || {};
+    var fixed = {};
+    for(var i=0;i<level.fixed.length;i++){
+      var f=level.fixed[i];
+      var key=f[0]+','+f[1];
+      var open=!!f[4];
+      if(f[2]==='switch' && switchOverride[key]!==undefined) open=!!switchOverride[key];
+      fixed[key]={type:f[2], rot:f[3]||0, open:open};
+    }
+    function info(r,c){
+      var k=r+','+c;
+      if(fixed[k]) return {type:fixed[k].type, rot:fixed[k].rot, open:fixed[k].open, key:k};
+      var p=placements[k];
+      if(p) return {type:p.type, rot:p.rot, open:!!p.open, key:k};
+      return null;
+    }
+    function maskOf(inf){
+      if(!inf) return 0;
+      if(inf.type==='switch') return inf.open ? 0 : rotMask(N|S, inf.rot);
+      return maskFor(inf.type, inf.rot);
+    }
+
+    var srcKey=null, loads=[], grounds=[];
+    for(var k in fixed){
+      if(isOrigin(fixed[k].type)) srcKey=k;
+      if(fixed[k].type==='led'||fixed[k].type==='receiver') loads.push(k);
+      if(fixed[k].type==='ground') grounds.push(k);
+    }
+
+    // 0-1 BFS: dist[cell] = minimum number of resistors on a path from the source.
+    // A LED is protected only if every path to it contains a resistor (dist >= 1).
+    var dist={}, dq=[];
+    if(srcKey){
+      var parts=srcKey.split(',');
+      var sr=+parts[0], sc=+parts[1];
+      dist[srcKey]=0;
+      dq.push(srcKey);
+      while(dq.length){
+        var ck=dq.shift();
+        var cur=info.apply(null, ck.split(',').map(Number));
+        if(!cur || isSink(cur.type)) continue; // sinks do not relay
+        var m=maskOf(cur);
+        var fwd = cur.type==='diode' ? rotMask(S, cur.rot) : null;
+        var base=dist[ck];
+        for(var d=0;d<4;d++){
+          var D=DIRS[d];
+          if(!(m & D.bit)) continue;
+          if(fwd!==null && D.bit!==fwd) continue;          // diode: exit only forward
+          var nr=+cur.key.split(',')[0]+D.dr, nc=+cur.key.split(',')[1]+D.dc;
+          if(nr<0||nc<0||nr>=level.rows||nc>=level.cols) continue;
+          var ninf=info(nr,nc);
+          if(!ninf) continue;
+          var nm=maskOf(ninf);
+          if(!(nm & D.opp)) continue;
+          if(ninf.type==='diode'){
+            var nf=rotMask(S, ninf.rot);
+            if(D.bit!==nf) continue;                      // diode: enter only forward
+          }
+          var nk=nr+','+nc;
+          var w = ninf.type==='resistor' ? 1 : 0;
+          var nd = base + w;
+          if(dist[nk]===undefined || nd < dist[nk]){
+            dist[nk]=nd;
+            if(w===0) dq.unshift(nk); else dq.push(nk);
+          }
+        }
+      }
+    }
+    var powered={}, okPowered={};
+    for(var dk in dist){ powered[dk]=true; if(dist[dk]>=1) okPowered[dk]=true; }
+
+    var burned=[], lit=0;
+    for(var j=0;j<loads.length;j++){
+      var lk=loads[j];
+      var inf=info.apply(null, lk.split(',').map(Number));
+      var ok = inf && inf.type==='receiver' ? !!powered[lk] : !!okPowered[lk];
+      if(ok) lit++;
+      if(inf && inf.type==='led' && powered[lk] && !okPowered[lk]) burned.push(lk);
+    }
+    var groundsOk=true;
+    for(var g=0;g<grounds.length;g++) if(!powered[grounds[g]]) groundsOk=false;
+
+    var win = loads.length>0 && lit===loads.length && groundsOk && burned.length===0;
+    var reason='load';
+    if(burned.length) reason='burn';
+    else if(!groundsOk) reason='ground';
+
+    return {powered:powered, okPowered:okPowered, receivers:loads, grounds:grounds,
+            burned:burned, lit:lit, total:loads.length, win:win, reason:reason};
+  }
+
+  function selfTest(){
+    var out=[];
+    var sets=[{tag:'logic',levels:LEVELS},{tag:'digital',levels:DIGITAL_LEVELS}];
+    for(var si=0;si<sets.length;si++){
+      var levels=sets[si].levels;
+      for(var i=0;i<levels.length;i++){
+        var L=levels[i];
+        var pl={}, counts={}, overlap=false, oob=false, switchOverride={};
+        var fixedSet={};
+        for(var f=0;f<L.fixed.length;f++){ fixedSet[L.fixed[f][0]+','+L.fixed[f][1]]=true; }
+        for(var s=0;s<L.solution.length;s++){
+          var it=L.solution[s];
+          var key=it[0]+','+it[1];
+          var type=it[2];
+          if(fixedSet[key] && type==='switch'){
+            switchOverride[key]=!!it[4];
+            continue;
+          }
+          if(fixedSet[key]) overlap=true;
+          if(it[0]<0||it[1]<0||it[0]>=L.rows||it[1]>=L.cols) oob=true;
+          if(pl[key]) overlap=true;
+          pl[key]={type:type,rot:it[3],open:!!it[4]};
+          counts[type]=(counts[type]||0)+1;
+        }
+        var invOk=true, invMsg='';
+        for(var t in counts){
+          if(counts[t] > (L.inventory[t]||0)){ invOk=false; invMsg+=t+':'+counts[t]+'>'+(L.inventory[t]||0)+' '; }
+        }
+        var flow=computeFlow(L, pl, switchOverride);
+        var parOk = L.par === L.solution.filter(function(x){ return !(fixedSet[x[0]+','+x[1]] && x[2]==='switch'); }).length;
+        var ok = !overlap && !oob && invOk && flow.win && parOk;
+        out.push({track:sets[si].tag, id:L.id, ok:ok, overlap:overlap, oob:oob, invOk:invOk, invMsg:invMsg,
+                  win:flow.win, lit:flow.lit, total:flow.total, parOk:parOk, par:L.par});
+      }
+    }
+    return out;
+  }
+
+  if(typeof globalThis!=='undefined'){
+    globalThis.__KONTUR_TEST__ = { LEVELS:LEVELS, DIGITAL_LEVELS:DIGITAL_LEVELS, selfTest:selfTest,
+      computeFlow:computeFlow, rotMask:rotMask, maskFor:maskFor };
+  }
+
+  /* ============================================================
+     GAME (DOM)
+     ============================================================ */
+  if(typeof document === 'undefined') return;
+
+  var boardEl=document.getElementById('board');
+  var boardWrap=document.getElementById('boardwrap');
+  var paletteEl=document.getElementById('palette');
+  var movesEl=document.getElementById('moves');
+  var usedEl=document.getElementById('used');
+  var parEl=document.getElementById('par');
+  var lvlNumEl=document.getElementById('lvlNum');
+  var lvlNameEl=document.getElementById('lvlName');
+  var lvlPrefixEl=document.getElementById('lvlPrefix');
+  var hintEl=document.getElementById('hint');
+  var toastEl=document.getElementById('toast');
+  var winOverlay=document.getElementById('winOverlay');
+  var lvOverlay=document.getElementById('lvOverlay');
+  var helpOverlay=document.getElementById('helpOverlay');
+  var lvGrid=document.getElementById('lvGrid');
+  var lvMsg=document.getElementById('lvMsg');
+  var winStarsEl=document.getElementById('winStars');
+  var winTitleEl=document.getElementById('winTitle');
+  var winMsgEl=document.getElementById('winMsg');
+  var winNextEl=document.getElementById('winNext');
+  var btnSound=document.getElementById('btnSound');
+  var btnTrack=document.getElementById('btnTrack');
+
+  var PROGRESS_KEY='kontur_progress_v4';
+  var TRACK_KEY='kontur_track';
+  var MUTE_KEY='kontur_mute';
+  var progress={
+    logic:{unlocked:0, stars:{}},
+    digital:{unlocked:0, stars:{}}
+  };
+  try{
+    var raw=localStorage.getItem(PROGRESS_KEY);
+    if(raw){
+      var p=JSON.parse(raw);
+      if(p && typeof p==='object'){
+        if(p.logic) progress.logic={unlocked:p.logic.unlocked||0, stars:p.logic.stars||{}};
+        if(p.digital) progress.digital={unlocked:p.digital.unlocked||0, stars:p.digital.stars||{}};
+      }
+    } else {
+      var raw3=localStorage.getItem('kontur_progress_v3');
+      if(raw3){ var p3=JSON.parse(raw3); if(p3&&typeof p3==='object') progress.logic={unlocked:p3.unlocked||0, stars:p3.stars||{}}; }
+    }
+  }catch(e){}
+
+  var state={
+    track:'logic',
+    levelIndex:0,
+    level:null,
+    placements:{},
+    inv:{straight:0,elbow:0,tee:0,cross:0,resistor:0,diode:0,switch:0},
+    selected:'straight',
+    visibleTools:[],
+    undo:[],
+    moves:0,
+    won:false,
+    flow:null,
+    fixedMap:{},
+    srcKey:null,
+    prevPowered:{},
+    token:0
+  };
+  var ghostEl=null;
+
+  function curLevels(){ return TRACKS[state.track].levels; }
+  function curProg(){ return progress[state.track]; }
+
+  /* ---------- Audio ---------- */
+  var actx=null, muted=false;
+  try{ muted = localStorage.getItem(MUTE_KEY)==='1'; }catch(e){}
+  function ac(){
+    if(!actx){
+      try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; }
+    }
+    if(actx && actx.state==='suspended'){ try{actx.resume();}catch(e){} }
+    return actx;
+  }
+  function tone(freq,dur,type,gain,when){
+    if(muted) return;
+    var a=ac(); if(!a) return;
+    try{
+      var o=a.createOscillator(), g=a.createGain();
+      o.type=type||'sine'; o.frequency.value=freq;
+      o.connect(g); g.connect(a.destination);
+      var t=a.currentTime+(when||0);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.linearRampToValueAtTime(gain||0.06,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.start(t); o.stop(t+dur+0.03);
+    }catch(e){}
+  }
+  function sPlace(){ tone(520,0.09,'square',0.05,0); }
+  function sRotate(){ tone(680,0.05,'square',0.035,0); }
+  function sRemove(){ tone(300,0.08,'sawtooth',0.035,0); }
+  function sSwitch(){ tone(420,0.05,'square',0.04,0); tone(560,0.05,'square',0.03,0.05); }
+  function sRun(){ tone(300,0.12,'sine',0.05,0); tone(450,0.12,'sine',0.05,0.08); tone(600,0.16,'sine',0.05,0.16); }
+  function sWin(){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.22,'triangle',0.07,i*0.09); }); tone(1319,0.4,'sine',0.05,0.38); }
+  function sFail(){ tone(180,0.22,'sawtooth',0.06,0); tone(120,0.3,'sawtooth',0.06,0.12); }
+  function sClick(){ tone(440,0.04,'square',0.03,0); }
+
+  function buzz(p){ if(navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
+
+  function updateSoundBtn(){
+    btnSound.textContent = muted ? '✕' : '♪';
+    btnSound.style.opacity = muted ? .5 : 1;
+    btnSound.title = muted ? 'Включить звук' : 'Выключить звук';
+  }
+
+  /* ---------- Particles ---------- */
+  var cvs=document.getElementById('fx');
+  var ctx=cvs.getContext('2d');
+  var parts=[], rafId=null, dpr=Math.min(window.devicePixelRatio||1,2);
+  function sizeCanvas(){
+    cvs.width=Math.floor(window.innerWidth*dpr);
+    cvs.height=Math.floor(window.innerHeight*dpr);
+    cvs.style.width=window.innerWidth+'px';
+    cvs.style.height=window.innerHeight+'px';
+    if(ctx && ctx.setTransform) ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  sizeCanvas();
+  window.addEventListener('resize',function(){ sizeCanvas(); });
+
+  function burst(x,y,colors,count,power){
+    if(!ctx) return;
+    count=count||26; power=power||1;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      count=Math.min(count,6); power=power*0.5;
+    }
+    for(var i=0;i<count;i++){
+      var ang=Math.random()*Math.PI*2;
+      var sp=(2+Math.random()*6)*power;
+      parts.push({
+        x:x, y:y,
+        vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp-2*power,
+        life:1, decay:0.012+Math.random()*0.02,
+        size:2+Math.random()*4,
+        color:colors[(Math.random()*colors.length)|0],
+        rot:Math.random()*6.28, vr:(Math.random()-0.5)*0.4,
+        grav:0.12+Math.random()*0.08
+      });
+    }
+    if(!rafId) rafId=requestAnimationFrame(tick);
+  }
+  function tick(){
+    if(!ctx){ rafId=null; return; }
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    for(var i=parts.length-1;i>=0;i--){
+      var p=parts[i];
+      p.vy+=p.grav; p.vx*=0.99; p.vy*=0.99;
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=p.decay;
+      if(p.life<=0){ parts.splice(i,1); continue; }
+      ctx.save();
+      ctx.globalAlpha=Math.max(0,p.life);
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.color;
+      ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.7);
+      ctx.restore();
+    }
+    if(parts.length){ rafId=requestAnimationFrame(tick); }
+    else { rafId=null; ctx.clearRect(0,0,window.innerWidth,window.innerHeight); }
+  }
+
+  /* ---------- Glyphs ---------- */
+  function glyphSVG(type, open){
+    switch(type){
+      case 'straight': return '<line x1="50" y1="0" x2="50" y2="100"/>';
+      case 'elbow':    return '<polyline points="50,0 50,50 100,50"/>';
+      case 'tee':      return '<polyline points="50,0 50,50 100,50"/><line x1="50" y1="50" x2="50" y2="100"/>';
+      case 'cross':    return '<line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/>';
+      case 'source':   return '<line class="stub" x1="50" y1="50" x2="50" y2="10"/><line class="stub" x1="50" y1="50" x2="90" y2="50"/><line class="stub" x1="50" y1="50" x2="50" y2="90"/><line class="stub" x1="50" y1="50" x2="10" y2="50"/><circle class="core" cx="50" cy="50" r="15"/>';
+      case 'receiver': return '<circle class="ring" cx="50" cy="50" r="20"/><circle class="core" cx="50" cy="50" r="6"/>';
+      case 'wall':     return '<rect class="wallbox" x="12" y="12" width="76" height="76" rx="12"/>';
+      case 'resistor': return '<line x1="50" y1="0" x2="50" y2="30"/><rect class="rbody" x="28" y="30" width="44" height="40" rx="4"/><line x1="50" y1="70" x2="50" y2="100"/>';
+      case 'diode':    return '<line x1="50" y1="0" x2="50" y2="34"/><polygon class="dbody" points="28,34 72,34 50,64"/><line x1="30" y1="66" x2="70" y2="66"/><line x1="50" y1="66" x2="50" y2="100"/>';
+      case 'vsource':  return '<line x1="50" y1="0" x2="50" y2="38"/><line x1="26" y1="40" x2="74" y2="40"/><line class="stub" x1="36" y1="56" x2="64" y2="56"/><line x1="50" y1="56" x2="50" y2="100"/><text x="74" y="34" font-size="20" fill="currentColor" stroke="none" font-weight="bold">+</text>';
+      case 'led':      return '<line x1="50" y1="0" x2="50" y2="26"/><circle class="ring" cx="50" cy="48" r="20"/><line x1="50" y1="68" x2="50" y2="100"/><line class="ray" x1="72" y1="26" x2="84" y2="14"/><line class="ray" x1="78" y1="42" x2="94" y2="38"/>';
+      case 'ground':   return '<line x1="50" y1="0" x2="50" y2="40"/><line x1="24" y1="44" x2="76" y2="44"/><line x1="35" y1="56" x2="65" y2="56"/><line x1="43" y1="68" x2="57" y2="68"/>';
+      case 'switch':
+        if(open){
+          return '<line x1="50" y1="0" x2="50" y2="36"/><circle class="dot" cx="50" cy="40" r="6"/><line x1="50" y1="40" x2="82" y2="56"/><circle class="dot" cx="50" cy="90" r="6"/><line x1="50" y1="94" x2="50" y2="100"/>';
+        }
+        return '<line x1="50" y1="0" x2="50" y2="36"/><circle class="dot" cx="50" cy="40" r="6"/><line x1="50" y1="42" x2="50" y2="88"/><circle class="dot" cx="50" cy="90" r="6"/><line x1="50" y1="94" x2="50" y2="100"/>';
+    }
+    return '';
+  }
+  function svgWrap(type, open){
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+glyphSVG(type, open)+'</svg>';
+  }
+
+  /* ---------- Board ---------- */
+  function buildBoard(){
+    var L=state.level;
+    boardEl.innerHTML='';
+    boardEl.style.gridTemplateColumns='repeat('+L.cols+',1fr)';
+    state.fixedMap={};
+    state.srcKey=null;
+    for(var i=0;i<L.fixed.length;i++){
+      var f=L.fixed[i];
+      var key=f[0]+','+f[1];
+      state.fixedMap[key]={type:f[2],rot:f[3]||0,open:!!f[4]};
+      if(f[2]==='source'||f[2]==='vsource') state.srcKey=key;
+    }
+    for(var r=0;r<L.rows;r++){
+      for(var c=0;c<L.cols;c++){
+        var cell=document.createElement('div');
+        cell.className='cell';
+        cell.dataset.r=r; cell.dataset.c=c;
+        var k=r+','+c;
+        if(state.fixedMap[k]){
+          cell.classList.add('fixed');
+          cell.appendChild(makeTile(state.fixedMap[k].type, state.fixedMap[k].rot, k, state.fixedMap[k].open));
+        } else {
+          cell.classList.add('playable');
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function makeTile(type,rot,key,open){
+    var t=document.createElement('div');
+    t.className='tile t-'+type;
+    t.dataset.key=key;
+    if(type==='switch') t.dataset.open=open?'1':'0';
+    t.innerHTML=svgWrap(type, open);
+    if(type!=='source'&&type!=='receiver'&&type!=='wall'&&type!=='vsource'&&type!=='led'&&type!=='ground'){
+      t.firstChild.style.transform='rotate('+((rot||0)*90)+'deg)';
+    }
+    return t;
+  }
+
+  function cellAt(r,c){
+    return boardEl.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+  }
+
+  function ensurePlayerTile(r,c){
+    var key=r+','+c;
+    var cell=cellAt(r,c);
+    var existing=cell.querySelector('.tile:not(.ghost)');
+    var p=state.placements[key];
+    if(!p){
+      if(existing && existing.dataset.player==='1') existing.remove();
+      return null;
+    }
+    if(existing && existing.dataset.player==='1' && existing.dataset.type===p.type){
+      if(p.type==='switch'){
+        if(existing.dataset.open!==(p.open?'1':'0')){
+          existing.remove();
+          existing=null;
+        }
+      }
+      if(existing){
+        existing.firstChild.style.transform='rotate('+(p.rot*90)+'deg)';
+        return existing;
+      }
+    }
+    if(existing) existing.remove();
+    var t=makeTile(p.type,p.rot,key,p.open);
+    t.dataset.player='1'; t.dataset.type=p.type;
+    cell.appendChild(t);
+    return t;
+  }
+
+  function fixedSwitchOverride(){
+    var o={};
+    for(var k in state.fixedMap){ if(state.fixedMap[k].type==='switch') o[k]=state.fixedMap[k].open; }
+    return o;
+  }
+
+  function syncFixedSwitches(){
+    for(var k in state.fixedMap){
+      var f=state.fixedMap[k];
+      if(f.type!=='switch') continue;
+      var cell=cellAt.apply(null, k.split(',').map(Number));
+      if(!cell) continue;
+      var tile=cell.querySelector('.tile');
+      if(!tile) continue;
+      var want=f.open?'1':'0';
+      if(tile.dataset.open!==want){
+        tile.dataset.open=want;
+        tile.innerHTML=svgWrap('switch', f.open);
+        if(tile.firstChild) tile.firstChild.style.transform='rotate('+((f.rot||0)*90)+'deg)';
+      }
+    }
+  }
+
+  function render(){
+    var L=state.level;
+    for(var r=0;r<L.rows;r++){
+      for(var c=0;c<L.cols;c++){
+        if(!state.fixedMap[r+','+c]) ensurePlayerTile(r,c);
+      }
+    }
+    syncFixedSwitches();
+
+    var pl={};
+    for(var k in state.placements) pl[k]=state.placements[k];
+    state.flow=computeFlow(L, pl, fixedSwitchOverride());
+
+    var burnedSet={};
+    for(var b=0;b<state.flow.burned.length;b++) burnedSet[state.flow.burned[b]]=true;
+
+    var tiles=boardEl.querySelectorAll('.tile:not(.ghost)');
+    for(var i=0;i<tiles.length;i++){
+      var t=tiles[i];
+      var key=t.dataset.key;
+      if(key===undefined) continue;
+      t.classList.toggle('powered', !!state.flow.powered[key]);
+      if(t.classList.contains('t-led')) t.classList.toggle('burned', !!burnedSet[key]);
+    }
+
+    for(var nk in state.flow.powered){
+      if(!state.prevPowered[nk] && nk!==state.srcKey){
+        var cell=cellAt.apply(null, nk.split(',').map(Number));
+        if(cell){
+          cell.classList.add('flowin');
+          (function(cc){ setTimeout(function(){ cc.classList.remove('flowin'); },520); })(cell);
+        }
+      }
+    }
+    state.prevPowered={};
+    for(var pk in state.flow.powered) state.prevPowered[pk]=true;
+
+    movesEl.textContent=state.moves;
+    var used=0; for(var kk in state.placements) used++;
+    usedEl.textContent=used;
+    parEl.textContent=L.par;
+    lvlNumEl.textContent=(state.levelIndex+1);
+    lvlNameEl.textContent=L.name;
+    lvlPrefixEl.textContent=TRACKS[state.track].prefix;
+    hintEl.innerHTML=L.hint;
+    updatePalette();
+    updateSoundBtn();
+    btnTrack.textContent = state.track==='logic' ? 'Схемы' : 'Контуры';
+    btnTrack.title = state.track==='logic' ? 'Открыть схемотехнику' : 'Открыть контуры';
+  }
+
+  /* ---------- Palette ---------- */
+  function updatePalette(){
+    var kids=paletteEl.querySelectorAll('.tool');
+    for(var i=0;i<kids.length;i++){
+      var tool=kids[i].dataset.tool;
+      var countEl=kids[i].querySelector('.count');
+      if(tool==='erase'){
+        kids[i].classList.toggle('sel', state.selected==='erase');
+        continue;
+      }
+      var n=state.inv[tool]||0;
+      if(countEl) countEl.textContent=n;
+      kids[i].classList.toggle('empty', n<=0);
+      kids[i].classList.toggle('sel', state.selected===tool && n>0);
+    }
+  }
+
+  function buildPalette(){
+    paletteEl.innerHTML='';
+    var visible=[];
+    for(var i=0;i<TOOL_ORDER.length;i++){
+      var t=TOOL_ORDER[i];
+      if((state.level.inventory[t]||0)>0) visible.push(t);
+    }
+    state.visibleTools=visible;
+    var defs=visible.slice();
+    defs.push('erase');
+    var labels={straight:'Прямая',elbow:'Уголок',tee:'Тройник',cross:'Крест',resistor:'Резистор',diode:'Диод',switch:'Ключ',erase:'Ластик'};
+    for(var j=0;j<defs.length;j++){
+      var d=defs[j];
+      var b=document.createElement('button');
+      b.className='tool'+(d==='erase'?' erase':'');
+      b.dataset.tool=d;
+      b.title=labels[d]||d;
+      b.setAttribute('aria-label',labels[d]||d);
+      var inner;
+      if(d==='erase'){
+        inner='<svg viewBox="0 0 100 100"><path d="M20 70 L60 30 L80 50 L40 90 Z" fill="currentColor" stroke="none"/><line x1="30" y1="80" x2="70" y2="80"/></svg>';
+      } else {
+        inner=svgWrap(d, d==='switch'?false:undefined);
+      }
+      b.innerHTML=inner+'<span class="count">0</span>';
+      paletteEl.appendChild(b);
+    }
+    paletteEl.onclick=function(e){
+      var tool=e.target.closest('.tool');
+      if(!tool) return;
+      var t=tool.dataset.tool;
+      if(t!=='erase' && (state.inv[t]||0)<=0){ toast('Детали закончились'); return; }
+      state.selected=t; clearGhost(); sClick(); updatePalette();
+    };
+  }
+
+  /* ---------- Ghost ---------- */
+  function clearGhost(){
+    if(ghostEl && ghostEl.parentNode) ghostEl.parentNode.removeChild(ghostEl);
+    ghostEl=null;
+  }
+  function makeGhost(cell){
+    clearGhost();
+    if(state.won) return;
+    var key=cell.dataset.r+','+cell.dataset.c;
+    if(state.fixedMap[key] || state.placements[key]) return;
+    if(state.selected==='erase') return;
+    if((state.inv[state.selected]||0)<=0) return;
+    var g=document.createElement('div');
+    g.className='tile ghost';
+    g.innerHTML=svgWrap(state.selected, state.selected==='switch'?false:undefined);
+    cell.appendChild(g);
+    ghostEl=g;
+  }
+
+  /* ---------- Actions ---------- */
+  function ensureSelection(){
+    if(state.selected==='erase') return;
+    if((state.inv[state.selected]||0)>0) return;
+    for(var i=0;i<state.visibleTools.length;i++){
+      var t=state.visibleTools[i];
+      if((state.inv[t]||0)>0){ state.selected=t; return; }
+    }
+    state.selected='erase';
+  }
+
+  function pushUndo(){
+    var snap={placements:{}, fixedOpen:{}, inv:{straight:state.inv.straight,elbow:state.inv.elbow,tee:state.inv.tee,cross:state.inv.cross,resistor:state.inv.resistor,diode:state.inv.diode,switch:state.inv.switch}, moves:state.moves, selected:state.selected};
+    for(var k in state.placements){ var p=state.placements[k]; snap.placements[k]={type:p.type,rot:p.rot,open:!!p.open}; }
+    for(var fk in state.fixedMap){ if(state.fixedMap[fk].type==='switch') snap.fixedOpen[fk]=state.fixedMap[fk].open; }
+    state.undo.push(snap);
+    if(state.undo.length>60) state.undo.shift();
+  }
+
+  function place(r,c,type){
+    if(state.won) return;
+    if(state.fixedMap[r+','+c]) return;
+    if(state.placements[r+','+c]) return;
+    if((state.inv[type]||0)<=0){ toast('Детали закончились'); return; }
+    clearGhost();
+    pushUndo();
+    state.placements[r+','+c]={type:type,rot:0,open:false};
+    state.inv[type]--;
+    state.moves++;
+    ensureSelection();
+    var t=ensurePlayerTile(r,c);
+    if(t){ t.classList.add('pop'); setTimeout(function(){ t.classList.remove('pop'); },300); }
+    sPlace(); buzz(8);
+    render();
+  }
+
+  function rotate(r,c,ccw){
+    if(state.won) return;
+    var p=state.placements[r+','+c];
+    if(!p || p.type==='switch') return;
+    clearGhost();
+    pushUndo();
+    p.rot=(p.rot+(ccw?3:1))%4;
+    state.moves++;
+    sRotate(); buzz(6);
+    render();
+  }
+
+  function rotateSwitch(r,c){
+    if(state.won) return;
+    var p=state.placements[r+','+c];
+    if(!p || p.type!=='switch') return;
+    clearGhost();
+    pushUndo();
+    p.rot=(p.rot+1)%4;
+    state.moves++;
+    sRotate(); buzz(6);
+    render();
+  }
+
+  function toggleSwitch(r,c){
+    if(state.won) return;
+    var key=r+','+c;
+    var f=state.fixedMap[key];
+    if(f && f.type==='switch'){
+      clearGhost();
+      pushUndo();
+      f.open=!f.open;
+      state.moves++;
+      sSwitch(); buzz(6);
+      render();
+      return true;
+    }
+    var p=state.placements[key];
+    if(p && p.type==='switch'){
+      clearGhost();
+      pushUndo();
+      p.open=!p.open;
+      state.moves++;
+      sSwitch(); buzz(6);
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function remove(r,c){
+    if(state.won) return;
+    var key=r+','+c;
+    var p=state.placements[key];
+    if(!p) return;
+    clearGhost();
+    pushUndo();
+    state.inv[p.type]=(state.inv[p.type]||0)+1;
+    delete state.placements[key];
+    state.moves++;
+    var cell=cellAt(r,c);
+    if(cell){
+      var rc=cell.getBoundingClientRect();
+      burst(rc.left+rc.width/2, rc.top+rc.height/2, ['#8a6bff','#35f0e0'], 10, 0.7);
+    }
+    sRemove(); buzz(6);
+    render();
+  }
+
+  function undo(){
+    if(state.won) return;
+    if(!state.undo.length) return;
+    var snap=state.undo.pop();
+    state.placements=snap.placements;
+    state.inv=snap.inv;
+    state.moves=snap.moves;
+    state.selected=snap.selected;
+    for(var fk in snap.fixedOpen){ if(state.fixedMap[fk]) state.fixedMap[fk].open=snap.fixedOpen[fk]; }
+    ensureSelection();
+    clearGhost();
+    sClick();
+    render();
+  }
+
+  function resetLevel(){
+    if(state.won) return;
+    state.placements={};
+    var inv=state.level.inventory;
+    state.inv={straight:inv.straight||0,elbow:inv.elbow||0,tee:inv.tee||0,cross:inv.cross||0,resistor:inv.resistor||0,diode:inv.diode||0,switch:inv.switch||0};
+    // restore fixed switches to their initial state
+    for(var i=0;i<state.level.fixed.length;i++){
+      var f=state.level.fixed[i];
+      if(f[2]==='switch') state.fixedMap[f[0]+','+f[1]].open=!!f[4];
+    }
+    state.moves=0;
+    state.undo=[];
+    state.selected='straight';
+    ensureSelection();
+    clearGhost();
+    sClick();
+    render();
+  }
+
+  /* ---------- Run / Win / Fail ---------- */
+  function overlayOpen(){
+    return winOverlay.classList.contains('show') ||
+           lvOverlay.classList.contains('show') ||
+           helpOverlay.classList.contains('show');
+  }
+
+  function run(){
+    if(state.won || overlayOpen()) return;
+    clearGhost();
+    ac();
+    var pl={};
+    for(var k in state.placements) pl[k]=state.placements[k];
+    var flow=computeFlow(state.level, pl, fixedSwitchOverride());
+    state.flow=flow;
+    if(flow.win) winSequence(flow);
+    else failSequence(flow);
+  }
+
+  function pulseEl(el){
+    if(!el || typeof el.animate!=='function') return;
+    try{ el.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:500,iterations:2}); }catch(e){}
+  }
+
+  function failSequence(flow){
+    sFail(); buzz(30);
+    boardWrap.classList.remove('shake');
+    void boardWrap.offsetWidth;
+    boardWrap.classList.add('shake');
+    setTimeout(function(){ boardWrap.classList.remove('shake'); },450);
+    var msg;
+    if(flow.burned && flow.burned.length){
+      msg='LED сгорел: в цепи нужен резистор';
+      for(var i=0;i<flow.burned.length;i++){
+        var bc=cellAt.apply(null, flow.burned[i].split(',').map(Number));
+        if(bc) pulseEl(bc.querySelector('.tile'));
+      }
+    } else {
+      var groundMissing=false;
+      for(var g=0;g<flow.grounds.length;g++) if(!flow.powered[flow.grounds[g]]) groundMissing=true;
+      if(groundMissing && flow.grounds.length){
+        msg='Цепь не замкнута на землю';
+        for(var j=0;j<flow.grounds.length;j++){
+          if(!flow.powered[flow.grounds[j]]){
+            var gc=cellAt.apply(null, flow.grounds[j].split(',').map(Number));
+            if(gc) pulseEl(gc.querySelector('.tile'));
+          }
+        }
+      } else {
+        msg='Не все нагрузки запитаны';
+        for(var k=0;k<flow.receivers.length;k++){
+          var rc=cellAt.apply(null, flow.receivers[k].split(',').map(Number));
+          if(rc && !flow.powered[flow.receivers[k]]) pulseEl(rc.querySelector('.tile'));
+        }
+      }
+    }
+    toast(msg);
+  }
+
+  function starsFor(used){
+    var par=state.level.par;
+    if(used<=par) return 3;
+    if(used<=par+2) return 2;
+    return 1;
+  }
+
+  function winSequence(flow){
+    state.won=true;
+    var tok=state.token;
+    sRun();
+    setTimeout(function(){ if(tok===state.token) sWin(); }, 260);
+    boardWrap.classList.add('celebrate');
+    setTimeout(function(){ boardWrap.classList.remove('celebrate'); },950);
+    buzz([30,40,30,40,60]);
+
+    var used=0; for(var k in state.placements) used++;
+    var stars=starsFor(used);
+
+    var colors=['#35f0e0','#7ad7ff','#48ff9e','#ffd54a','#ff5c8a'];
+    var targets=flow.receivers.concat(flow.grounds);
+    for(var i=0;i<targets.length;i++){
+      (function(idx){
+        setTimeout(function(){
+          if(tok!==state.token) return;
+          var cell=cellAt.apply(null, targets[idx].split(',').map(Number));
+          if(cell){
+            var rc=cell.getBoundingClientRect();
+            burst(rc.left+rc.width/2, rc.top+rc.height/2, colors, 30, 1.1);
+          }
+        }, 180+idx*130);
+      })(i);
+    }
+    setTimeout(function(){
+      if(tok!==state.token) return;
+      var bw=boardWrap.getBoundingClientRect();
+      burst(bw.left+bw.width/2, bw.top+bw.height*0.42, colors, 70, 1.5);
+    }, 320);
+
+    var idx=state.levelIndex;
+    var lid=state.level.id;
+    var pr=curProg();
+    var prev=pr.stars[lid]||0;
+    if(stars>prev) pr.stars[lid]=stars;
+    if(idx+1>pr.unlocked) pr.unlocked=idx+1;
+    if(pr.unlocked>curLevels().length-1) pr.unlocked=curLevels().length-1;
+    saveProgress();
+
+    setTimeout(function(){ if(tok===state.token) showWin(stars, used); }, 1250);
+  }
+
+  function allDone(){
+    var pr=curProg(), lv=curLevels();
+    for(var i=0;i<lv.length;i++){ if(!pr.stars[lv[i].id]) return false; }
+    return true;
+  }
+
+  function showWin(stars, used){
+    var last = state.levelIndex>=curLevels().length-1;
+    if(last && allDone()) winTitleEl.textContent = state.track==='digital' ? 'Все схемы собраны!' : 'Все контуры собраны!';
+    else winTitleEl.textContent = state.track==='digital' ? 'Схема собрана!' : 'Контур замкнут!';
+    winMsgEl.textContent = 'Все узлы запитаны · деталей: '+used+' (норма '+state.level.par+')';
+    var spans=winStarsEl.querySelectorAll('span');
+    for(var i=0;i<spans.length;i++) spans[i].classList.remove('on');
+    winNextEl.textContent = last ? 'К уровням' : 'Далее →';
+    winOverlay.classList.add('show');
+    for(var j=0;j<stars;j++){
+      (function(k){
+        setTimeout(function(){
+          var sp=spans[k];
+          if(!sp) return;
+          sp.classList.add('on');
+          tone(660+k*140,0.16,'triangle',0.05,0);
+          var rc=sp.getBoundingClientRect();
+          burst(rc.left+rc.width/2, rc.top+rc.height/2, ['#ffd54a','#fff2b0'], 12, 0.8);
+        }, 220+k*260);
+      })(j);
+    }
+  }
+
+  function hideWin(){ winOverlay.classList.remove('show'); }
+
+  /* ---------- Level flow ---------- */
+  function loadLevel(i){
+    state.token++;
+    var lv=curLevels();
+    state.levelIndex=Math.max(0,Math.min(lv.length-1,i));
+    state.level=lv[state.levelIndex];
+    state.placements={};
+    var inv=state.level.inventory;
+    state.inv={straight:inv.straight||0,elbow:inv.elbow||0,tee:inv.tee||0,cross:inv.cross||0,resistor:inv.resistor||0,diode:inv.diode||0,switch:inv.switch||0};
+    state.moves=0;
+    state.undo=[];
+    state.won=false;
+    state.prevPowered={};
+    state.selected='straight';
+    clearGhost();
+    boardWrap.classList.remove('celebrate');
+    boardWrap.classList.remove('shake');
+    hideWin();
+    lvOverlay.classList.remove('show');
+    helpOverlay.classList.remove('show');
+    if(toastTimer){ clearTimeout(toastTimer); toastTimer=null; }
+    toastEl.classList.remove('show');
+    buildBoard();
+    buildPalette();
+    ensureSelection();
+    render();
+  }
+
+  function nextLevel(){
+    if(state.levelIndex>=curLevels().length-1){ openLevels(); return; }
+    loadLevel(state.levelIndex+1);
+  }
+
+  function setTrack(t){
+    if(!TRACKS[t]) return;
+    state.track=t;
+    try{ localStorage.setItem(TRACK_KEY, t); }catch(e){}
+    var lv=curLevels(), pr=curProg();
+    var start=0;
+    for(var i=0;i<lv.length;i++){
+      if(i<=pr.unlocked && !pr.stars[lv[i].id]){ start=i; break; }
+      if(i<=pr.unlocked) start=i;
+    }
+    loadLevel(start);
+    buildLevelGrid();
+  }
+
+  /* ---------- Level select ---------- */
+  function openLevels(){
+    buildLevelGrid();
+    lvOverlay.classList.add('show');
+  }
+  function buildLevelGrid(){
+    lvGrid.innerHTML='';
+    var lv=curLevels(), pr=curProg();
+    var totalStars=0;
+    for(var i=0;i<lv.length;i++){
+      var L=lv[i];
+      var st=pr.stars[L.id]||0;
+      totalStars+=st;
+      var b=document.createElement('button');
+      var locked = i>pr.unlocked;
+      b.className='lvbtn'+(locked?' locked':'')+(st?' done':'')+(i===state.levelIndex?' cur':'');
+      var starStr='';
+      for(var s=0;s<3;s++) starStr += (s<st?'★':'☆');
+      b.innerHTML='<span>'+L.id+'</span><span class="st">'+(locked?'🔒':starStr)+'</span>';
+      b.setAttribute('aria-label',(state.track==='digital'?'Схема ':'Уровень ')+L.id+(locked?' (закрыт)':''));
+      if(!locked){
+        b.addEventListener('click',(function(idx){ return function(){ sClick(); loadLevel(idx); }; })(i));
+      }
+      lvGrid.appendChild(b);
+    }
+    lvMsg.textContent='Выбери контур · звёзд: '+totalStars+' / '+(lv.length*3);
+    var tabs=lvOverlay.querySelectorAll('.tab');
+    for(var t=0;t<tabs.length;t++) tabs[t].classList.toggle('on', tabs[t].dataset.track===state.track);
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer=null;
+  function toast(msg){
+    toastEl.textContent=msg;
+    toastEl.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ toastEl.classList.remove('show'); },1600);
+  }
+
+  function saveProgress(){
+    try{ localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); }catch(e){}
+  }
+
+  /* ---------- Input ---------- */
+  boardEl.addEventListener('click',function(e){
+    if(state.won) return;
+    var cell=e.target.closest('.cell');
+    if(!cell) return;
+    ac();
+    var r=+cell.dataset.r, c=+cell.dataset.c;
+    var key=r+','+c;
+    var f=state.fixedMap[key];
+    if(f && f.type==='switch'){ toggleSwitch(r,c); return; }
+    if(f) return;
+    var p=state.placements[key];
+    if(p && p.type==='switch'){ if(e.shiftKey) rotateSwitch(r,c); else toggleSwitch(r,c); return; }
+    if(state.selected==='erase'){ if(p) remove(r,c); return; }
+    if(p){ rotate(r,c, e.shiftKey); return; }
+    place(r,c,state.selected);
+  });
+
+  boardEl.addEventListener('contextmenu',function(e){
+    e.preventDefault();
+    clearGhost();
+    if(state.won) return;
+    var cell=e.target.closest('.cell');
+    if(!cell) return;
+    remove(+cell.dataset.r, +cell.dataset.c);
+  });
+
+  boardEl.addEventListener('mouseover',function(e){
+    var cell=e.target.closest('.cell');
+    if(!cell) return;
+    if(ghostEl && ghostEl.parentNode===cell) return;
+    makeGhost(cell);
+  });
+  boardEl.addEventListener('mouseleave',clearGhost);
+
+  document.getElementById('btnRun').addEventListener('click',run);
+  document.getElementById('btnUndo').addEventListener('click',undo);
+  document.getElementById('btnReset').addEventListener('click',resetLevel);
+  document.getElementById('btnLevels').addEventListener('click',function(){ clearGhost(); sClick(); openLevels(); });
+  document.getElementById('btnHelp').addEventListener('click',function(){ clearGhost(); sClick(); helpOverlay.classList.add('show'); });
+  document.getElementById('helpClose').addEventListener('click',function(){ helpOverlay.classList.remove('show'); });
+  document.getElementById('lvClose').addEventListener('click',function(){ lvOverlay.classList.remove('show'); });
+  btnTrack.addEventListener('click',function(){
+    clearGhost(); sClick();
+    setTrack(state.track==='logic'?'digital':'logic');
+    toast(TRACKS[state.track].name);
+  });
+  var tabs=lvOverlay.querySelectorAll('.tab');
+  for(var ti=0;ti<tabs.length;ti++){
+    tabs[ti].addEventListener('click',function(){
+      var t=this.dataset.track;
+      if(t===state.track) return;
+      sClick();
+      setTrack(t);
+      lvOverlay.classList.add('show');
+    });
+  }
+  document.getElementById('lvReset').addEventListener('click',function(){
+    var okReset=true;
+    try{ if(typeof window.confirm==='function') okReset=window.confirm('Сбросить весь прогресс (оба раздела)?'); }catch(err){ okReset=true; }
+    if(!okReset) return;
+    progress={logic:{unlocked:0,stars:{}},digital:{unlocked:0,stars:{}}};
+    saveProgress();
+    loadLevel(0);
+    buildLevelGrid();
+    lvOverlay.classList.add('show');
+    toast('Прогресс сброшен');
+  });
+  document.getElementById('winRetry').addEventListener('click',function(){ hideWin(); loadLevel(state.levelIndex); });
+  winNextEl.addEventListener('click',function(){ hideWin(); nextLevel(); });
+  btnSound.addEventListener('click',function(){
+    muted=!muted;
+    try{ localStorage.setItem(MUTE_KEY, muted?'1':'0'); }catch(e){}
+    updateSoundBtn();
+    if(!muted) sClick();
+  });
+
+  window.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      lvOverlay.classList.remove('show');
+      helpOverlay.classList.remove('show');
+      clearGhost();
+      return;
+    }
+    if(overlayOpen()) return;
+    if(e.key==='r'||e.key==='R'||e.key==='к'||e.key==='К'){ run(); }
+    else if(e.key==='u'||e.key==='U'||e.key==='г'||e.key==='Г'){ undo(); }
+    else if(e.key==='0'){ resetLevel(); }
+    else if(e.key>='1'&&e.key<='7'){
+      var idx=+e.key-1;
+      var t=state.visibleTools[idx];
+      if(t && (state.inv[t]||0)>0){ state.selected=t; clearGhost(); updatePalette(); }
+    }
+  });
+
+  document.addEventListener('touchmove',function(e){
+    if(e.target && e.target.closest && e.target.closest('#board')) e.preventDefault();
+  },{passive:false});
+
+  /* ---------- Init ---------- */
+  try{ var tk=localStorage.getItem(TRACK_KEY); if(TRACKS[tk]) state.track=tk; }catch(e){}
+  updateSoundBtn();
+  loadLevel(0);
+  try{
+    var lv0=curLevels(), pr0=curProg();
+    if(pr0.unlocked>0){
+      var start=0;
+      for(var i=0;i<lv0.length;i++){
+        if(i<=pr0.unlocked && !pr0.stars[lv0[i].id]){ start=i; break; }
+        if(i<=pr0.unlocked) start=i;
+      }
+      if(start>0) loadLevel(start);
+    }
+  }catch(e){}
+
+})();
+</script>
+</body>
+</html>
