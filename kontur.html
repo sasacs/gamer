@@ -723,6 +723,63 @@
       fixed:[[4,0,'vsource',0],[1,1,'led',0],[1,3,'led',0],[1,5,'led',0],[7,5,'led',0],[7,1,'ground',0],[7,3,'ground',0],[4,4,'switch',1,true]],
       solution:[[4,1,'cross',0],[3,1,'resistor',0],[2,1,'diode',2],[5,1,'resistor',0],[6,1,'diode',0],[4,2,'resistor',1],[4,3,'cross',0],[3,3,'resistor',0],[2,3,'resistor',0],[5,3,'resistor',0],[6,3,'resistor',0],[4,5,'cross',0],[3,5,'resistor',0],[2,5,'diode',2],[5,5,'resistor',0],[6,5,'diode',0],[4,4,'switch',1,false]],
       inventory:{straight:0, elbow:0, tee:0, cross:3, resistor:9, diode:4, switch:0}
+    },
+    {
+      id:117, name:'Пять нагрузок', rows:8, cols:9, par:13,
+      hint:'Пять светодиодов на трёх крестах и две земли. Классическая гребёнка.',
+      fixed:[[4,0,'vsource',0],[2,1,'led',0],[6,1,'led',0],[2,3,'led',0],[6,3,'led',0],[2,5,'led',0],[6,5,'ground',0],[4,8,'ground',0]],
+      solution:[[4,1,'cross',0],[3,1,'resistor',0],[5,1,'resistor',0],[4,2,'straight',1],[4,3,'cross',0],[3,3,'resistor',0],[5,3,'resistor',0],[4,4,'straight',1],[4,5,'cross',0],[3,5,'resistor',0],[5,5,'resistor',0],[4,6,'resistor',1],[4,7,'diode',3]],
+      inventory:{straight:2, elbow:0, tee:0, cross:3, resistor:7, diode:1, switch:0}
+    },
+    {
+      id:118, name:'Тройной ключ', rows:8, cols:8, par:12,
+      hint:'Три ключа разомкнуты. Замкни все три, иначе ток не пройдёт.',
+      fixed:[[0,0,'vsource',0],[0,6,'led',0],[5,2,'led',0],[2,6,'led',0],[6,4,'ground',0],[0,1,'switch',1,true],[0,2,'switch',1,true],[0,3,'switch',1,true]],
+      solution:[[0,4,'cross',0],[0,5,'resistor',1],[1,4,'resistor',0],[2,4,'cross',0],[2,3,'resistor',1],[2,2,'elbow',1],[3,2,'resistor',0],[4,2,'resistor',0],[2,5,'resistor',1],[3,4,'resistor',0],[4,4,'diode',0],[5,4,'resistor',0],[0,1,'switch',1,false],[0,2,'switch',1,false],[0,3,'switch',1,false]],
+      inventory:{straight:0, elbow:1, tee:0, cross:2, resistor:8, diode:1, switch:0}
+    },
+    {
+      id:119, name:'Обход стены', rows:8, cols:8, par:23,
+      hint:'Стена делит поле. Веди питание в обход по узким коридорам.',
+      fixed:[[0,0,'vsource',0],[0,7,'led',0],[7,7,'led',0],[7,0,'ground',0],
+             [0,3,'wall',0],[1,3,'wall',0],[2,3,'wall',0],[3,3,'wall',0],[4,3,'wall',0],[5,3,'wall',0],[6,3,'wall',0]],
+      solution:[[0,1,'resistor',1],[0,2,'elbow',2],[1,2,'straight',0],[2,2,'straight',0],[3,2,'straight',0],[4,2,'straight',0],[5,2,'straight',0],[6,2,'straight',0],[7,2,'tee',3],[7,1,'resistor',1],[7,3,'resistor',1],[7,4,'cross',0],[7,5,'resistor',1],[7,6,'resistor',1],[6,4,'resistor',0],[5,4,'resistor',0],[4,4,'resistor',0],[3,4,'resistor',0],[2,4,'resistor',0],[1,4,'resistor',0],[0,4,'elbow',1],[0,5,'resistor',1],[0,6,'resistor',1]],
+      inventory:{straight:6, elbow:2, tee:1, cross:1, resistor:13, diode:0, switch:0}
+    },
+    {
+      id:120, name:'Обратная связь', rows:8, cols:9, par:17,
+      hint:'Ключ, четыре LED, три земли и пять диодов. Держи направление стрелок.',
+      fixed:[[4,0,'vsource',0],[1,2,'led',0],[1,4,'led',0],[2,6,'led',0],[4,8,'led',0],[7,2,'ground',0],[7,4,'ground',0],[7,6,'ground',0],[4,1,'switch',1,true]],
+      solution:[[4,2,'cross',0],[3,2,'resistor',0],[2,2,'diode',2],[5,2,'resistor',0],[6,2,'diode',0],[4,3,'resistor',1],[4,4,'cross',0],[3,4,'resistor',0],[2,4,'diode',2],[5,4,'resistor',0],[6,4,'diode',0],[4,5,'resistor',1],[4,6,'cross',0],[3,6,'resistor',0],[5,6,'resistor',0],[6,6,'diode',0],[4,7,'resistor',1],[4,1,'switch',1,false]],
+      inventory:{straight:0, elbow:0, tee:0, cross:3, resistor:9, diode:5, switch:0}
+    },
+    {
+      id:121, name:'Каскад', rows:8, cols:8, par:18,
+      hint:'Два ключа, три LED, две земли и диоды. Длинный каскад с ветвлением.',
+      fixed:[[0,0,'vsource',0],[0,7,'led',0],[5,2,'led',0],[2,7,'led',0],[4,7,'ground',0],[7,4,'ground',0],[0,1,'switch',1,true],[0,3,'switch',1,true]],
+      solution:[[0,2,'resistor',1],[0,4,'cross',0],[0,5,'resistor',1],[0,6,'diode',3],[1,4,'resistor',0],[2,4,'cross',0],[2,3,'resistor',1],[2,2,'elbow',1],[3,2,'resistor',0],[4,2,'resistor',0],[2,5,'resistor',1],[2,6,'diode',3],[3,4,'resistor',0],[4,4,'tee',0],[4,5,'resistor',1],[4,6,'diode',3],[5,4,'resistor',0],[6,4,'resistor',0],[0,1,'switch',1,false],[0,3,'switch',1,false]],
+      inventory:{straight:0, elbow:1, tee:1, cross:2, resistor:11, diode:3, switch:0}
+    },
+    {
+      id:122, name:'Длинный путь', rows:9, cols:9, par:21,
+      hint:'Два диода в серии и длинный обходной маршрут. Экономь резисторы.',
+      fixed:[[0,0,'vsource',0],[0,8,'led',0],[8,8,'led',0],[2,5,'ground',0],[0,1,'switch',1,true]],
+      solution:[[0,2,'tee',1],[0,3,'diode',3],[0,4,'diode',3],[0,5,'resistor',1],[0,6,'resistor',1],[0,7,'resistor',1],[1,2,'resistor',0],[2,2,'cross',0],[2,3,'resistor',1],[2,4,'diode',3],[3,2,'resistor',0],[4,2,'resistor',0],[5,2,'resistor',0],[6,2,'resistor',0],[7,2,'resistor',0],[8,2,'elbow',0],[8,3,'resistor',1],[8,4,'resistor',1],[8,5,'resistor',1],[8,6,'resistor',1],[8,7,'resistor',1],[0,1,'switch',1,false]],
+      inventory:{straight:0, elbow:1, tee:1, cross:1, resistor:15, diode:3, switch:0}
+    },
+    {
+      id:123, name:'Большая гребёнка', rows:9, cols:9, par:15,
+      hint:'Шесть светодиодов, три креста и две земли. Максимальная разводка.',
+      fixed:[[4,0,'vsource',0],[2,1,'led',0],[6,1,'led',0],[2,3,'led',0],[6,3,'led',0],[2,5,'led',0],[6,5,'led',0],[4,8,'ground',0],[7,6,'ground',0]],
+      solution:[[4,1,'cross',0],[3,1,'resistor',0],[5,1,'resistor',0],[4,2,'straight',1],[4,3,'cross',0],[3,3,'resistor',0],[5,3,'resistor',0],[4,4,'straight',1],[4,5,'cross',0],[3,5,'resistor',0],[5,5,'resistor',0],[4,6,'tee',1],[4,7,'resistor',1],[5,6,'resistor',0],[6,6,'diode',0]],
+      inventory:{straight:2, elbow:0, tee:1, cross:3, resistor:8, diode:1, switch:0}
+    },
+    {
+      id:124, name:'Мегасхема', rows:9, cols:9, par:17,
+      hint:'Финал схемотехники: четыре LED, три земли, два ключа и диоды. Собери всё.',
+      fixed:[[4,0,'vsource',0],[1,2,'led',0],[1,4,'led',0],[1,6,'led',0],[4,8,'led',0],[7,2,'ground',0],[7,4,'ground',0],[7,6,'ground',0],[4,1,'switch',1,true],[4,5,'switch',1,true]],
+      solution:[[4,2,'cross',0],[3,2,'resistor',0],[2,2,'diode',2],[5,2,'resistor',0],[6,2,'diode',0],[4,3,'resistor',1],[4,4,'cross',0],[3,4,'resistor',0],[2,4,'resistor',0],[5,4,'resistor',0],[6,4,'resistor',0],[4,6,'cross',0],[3,6,'resistor',0],[2,6,'diode',2],[5,6,'resistor',0],[6,6,'diode',0],[4,7,'resistor',1],[4,1,'switch',1,false],[4,5,'switch',1,false]],
+      inventory:{straight:0, elbow:0, tee:0, cross:3, resistor:10, diode:4, switch:0}
     }
   ];
 
